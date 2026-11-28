@@ -199,7 +199,7 @@ function renderToday() {
   const headline = k > d ? `윤재가 ${k}점 내고 이겼어요!` : k ? `윤재가 ${k}점이나 냈어요!` : '윤재가 끝까지 열심히 했어요!';
   const result = k > d ? `윤재 ${k} : ${d} 아빠 · 윤재 승리` : k < d ? `윤재 ${k} : ${d} 아빠 · 다음엔 윤재 차례!` : `윤재 ${k} : ${d} 아빠 · 비겼어요`;
   return `<section class="today">
-    <p class="chip">${md(g.date)} · ${esc(g.venue || '')} · ${g.innings}이닝</p>
+    <p class="chip">${md(g.date)} · ${esc(g.venue || '미등록')} · ${g.innings}이닝</p>
     <div class="versus">${scoreTeam(g, KID)}<span class="vs">:</span>${scoreTeam(g, DAD)}</div>
     <div class="head-box"><p class="headline">${headline}</p><p class="result-line">${result}</p></div>
     <div class="praise"><p class="praise-title">윤재가 잘한 것</p><ul>${items.map(x => `<li>${starMini()}${x}</li>`).join('')}${fresh.map(a => `<li class="new-sticker">${starMini()}새 스티커: ${esc(a.title)}</li>`).join('')}</ul></div>

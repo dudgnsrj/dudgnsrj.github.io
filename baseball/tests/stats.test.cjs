@@ -94,6 +94,25 @@ for (const [key,outs,strikeouts,walks,hits,runs,earned] of [['away',12,8,2,3,3,3
 }
 for (const key of ['away','home']) assert.equal(october25[key].runs.reduce((a,b)=>a+b,0),october25[key].R);
 assert.equal(october25.plays.length,6);
+// 2026-11-28: Yunjae bats top, Younghun bottom, three outs each; Younghun wins 1–0 on a two-out walk-off single in the 5th.
+const november28=allGames.find(g=>g.id==='20261128-11');
+assert.equal(november28.innings,5);
+assert.equal(november28.venue,undefined);
+assert.equal(november28.away.player,'yunjae');
+assert.equal(november28.home.player,'younghun');
+assert.deepEqual(november28.away.runs,[0,0,0,0,0]);
+assert.deepEqual(november28.home.runs,[0,0,0,0,1]);
+assert.deepEqual(november28.away.batting,{AB:20,R:0,H:5,'2B':0,HR:0,RBI:0,BB:0,HBP:0,SO:8});
+assert.deepEqual(november28.home.batting,{AB:24,R:1,H:10,'2B':1,HR:0,RBI:1,BB:0,HBP:0,SO:2});
+for (const [key,outs,strikeouts,walks,hits,runs,earned] of [['away',14,2,0,10,1,1],['home',15,8,0,5,0,0]]) {
+  const p=november28[key].pitching;
+  assert.equal(run(`inningsToOuts('${p.IP}')`),outs);
+  assert.equal(p.SO,strikeouts); assert.equal(p.BB,walks); assert.equal(p.H,hits); assert.equal(p.R,runs); assert.equal(p.ER,earned);
+}
+for (const key of ['away','home']) assert.equal(november28[key].runs.reduce((a,b)=>a+b,0),november28[key].R);
+assert.equal(november28.plays.length,10);
+run(`renderGame('20261128-11')`);
+assert(app.innerHTML.includes('<span>경기장</span>미등록'));
 let checks = 0;
 
 for (const id of ids) {
@@ -231,7 +250,10 @@ assert.equal(yunjaeBadges.comeback.game.no, 'GAME 04'); // 4회말 2–3으로 �
 assert.equal(younghunBadges.comeback.unlocked, false);
 assert.equal(yunjaeBadges['walk-off'].game.no, 'GAME 03');
 assert.equal(yunjaeBadges['hit-chain'].game.no, 'GAME 01'); // 2회 안타 · 안타.
-assert.equal(yunjaeBadges['hits-100'].progress.value, 89);
+assert.equal(yunjaeBadges['hits-100'].progress.value, 94);
+assert.equal(younghunBadges['walk-off'].game.no, 'GAME 11'); // 5회말 2사 만루 끝내기 안타(0–1).
+assert.equal(younghunBadges.shutout.game.no, 'GAME 11'); // 5.0 IP 무실점.
+assert.equal(yunjaeBadges['no-walk'].game.no, 'GAME 11'); // 4.2 IP 볼넷 0.
 for (const [id, list] of [['yunjae', yunjaeBadges], ['younghun', younghunBadges]]) {
   const sides = allGames.map(g => g.away.player === id ? [g.away, g.home] : [g.home, g.away]);
   assert.equal(list['hits-100'].progress.value, Math.min(100, sides.reduce((t, [s]) => t + s.batting.H, 0)));
@@ -251,7 +273,7 @@ for (const [id, list] of [['yunjae', yunjaeBadges], ['younghun', younghunBadges]
 }
 run(`renderBadges('player=yunjae')`);
 assert(app.innerHTML.includes('GAME 04 · 9월 20일 달성'));
-assert(app.innerHTML.includes('89/100'));
+assert(app.innerHTML.includes('94/100'));
 context.location.hash = '#badges';
 run('navigate()');
 assert(app.innerHTML.includes('href="#badges?player=yunjae" class="active"'));
@@ -279,7 +301,7 @@ for (const game of allGames) {
   assert.equal((linescore.match(/scope="col"/g)||[]).length, game.innings+4);
   for (const key of ['away','home']) assert(linescore.includes(`<td class="m-total run-total">${game[key].R}</td>`));
   assert.equal((html.match(/<details class="m-inning">/g)||[]).length, new Set(game.plays.map(p=>p[0])).size);
-  assert(html.includes('id="game-plays"') && html.includes(`<span>경기장</span>${game.venue}`));
+  assert(html.includes('id="game-plays"') && html.includes(`<span>경기장</span>${game.venue || '미등록'}`));
 }
 for (const id of ids) for (const mode of modes) assert.equal((phoneHtml(`recordMode='${mode}'; renderPlayer('${id}')`).match(/class="m-log-head"/g)||[]).length, allGames.length);
 for (const mode of modes) for (const view of ['standard', 'expanded']) assert.equal((phoneHtml(`renderPlayers('mode=${mode}&view=${view}')`).match(/<li class="m-card">/g)||[]).length, 2);
