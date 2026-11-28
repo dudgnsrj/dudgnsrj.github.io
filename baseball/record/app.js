@@ -212,8 +212,7 @@
 
   async function send() {
     const hook = localStorage.getItem(HOOK);
-    const box = document.getElementById('send-box');
-    const fail = msg => { box.className = 'send-box err'; box.innerHTML = `${esc(msg)}<br>JSON 복사를 눌러 야구 기록실 스레드에 붙여 넣어 주세요. 도리가 확인할게요.`; };
+    const fail = msg => { const box = document.getElementById('send-box'); box.className = 'send-box err'; box.innerHTML = `${esc(msg)}<br>JSON 복사를 눌러 야구 기록실 스레드에 붙여 넣어 주세요. 도리가 확인할게요.`; };
     if (!hook) return fail('기록 보내기 설정이 아직 없어요.');
     if (navigator.onLine === false) return fail('인터넷에 연결되어 있지 않아요. 연결되면 다시 눌러 주세요.');
     const rec = R.toRecord(state);
