@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071a2f">
+  <meta name="robots" content="noindex">
+  <title>경기 기록 모드 · 우리집 야구 기록실</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="record.css?v=20261128-record1">
+</head>
+<body>
+  <header class="top">
+    <a class="top-back" href="../" aria-label="기록실로 돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>기록실</a>
+    <strong class="top-title">경기 기록 모드</strong>
+    <span class="top-sync" id="sync" aria-live="polite"></span>
+  </header>
+  <main id="app" tabindex="-1"></main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="../data.js?v=20261128-game11-venue"></script>
+  <script src="recorder.js?v=20261128-record1"></script>
+  <script src="convert.js?v=20261128-record1"></script>
+  <script src="app.js?v=20261128-record1"></script>
+</body>
+</html>

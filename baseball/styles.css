@@ -25,6 +25,7 @@ button { font: inherit; }
 nav { height: 100%; display: flex; align-items: stretch; }
 .nav-link { border: 0; border-bottom: 4px solid transparent; padding: 0 18px; color: #c1ccda; background: transparent; font-weight: 700; cursor: pointer; }
 .nav-link:hover, .nav-link.active { color: #fff; border-bottom-color: #fff; }
+a.nav-link { display: flex; align-items: center; text-decoration: none; }
 main { min-height: calc(100vh - 144px); }
 .container { width: min(1180px, calc(100% - 36px)); margin: 0 auto; padding: 38px 0 64px; }
 .eyebrow { margin: 0 0 7px; color: var(--red); font: 800 11px/1 Archivo, sans-serif; letter-spacing: .16em; }
@@ -421,7 +422,7 @@ footer span:first-child { color: #fff; font-weight: 800; }
   .site-header .brand { height: 52px; }
   .brand-mark { display: grid; width: 32px; height: 32px; font-size: 18px; }
   .brand strong { font-size: 17px; }
-  .site-header nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; height: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: rgba(7,26,47,.96); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-top: 1px solid rgba(255,255,255,.14); }
+  .site-header nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; height: auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: rgba(7,26,47,.96); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-top: 1px solid rgba(255,255,255,.14); }
   .nav-link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: var(--tabbar); padding: 6px 2px 4px; border: 0; color: #8fa2b8; font-size: 11px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
   .nav-link:hover { color: #8fa2b8; }
   .nav-link.active, .nav-link.active:hover { color: #fff; }
