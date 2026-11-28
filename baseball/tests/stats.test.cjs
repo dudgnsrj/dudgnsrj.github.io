@@ -32,7 +32,8 @@ const expectedVenues = {
   '20260823-01':'208동 놀이터', '20260830-02':'208동 놀이터', '20260906-03':'KIMM',
   '20260920-04':'서당골근린공원', '20260927-05':'서당골근린공원',
   '20261001-06':'어린이집 풋살장', '20261003-07':'208동 놀이터',
-  '20261004-08':'208동 놀이터', '20261009-09':'서당골근린공원', '20261025-10':'208동 놀이터'
+  '20261004-08':'208동 놀이터', '20261009-09':'서당골근린공원', '20261025-10':'208동 놀이터',
+  '20261128-11':'208동 놀이터'
 };
 for (const [id, venue] of Object.entries(expectedVenues)) {
   assert.equal(allGames.find(g=>g.id===id).venue,venue);
@@ -97,7 +98,6 @@ assert.equal(october25.plays.length,6);
 // 2026-11-28: Yunjae bats top, Younghun bottom, three outs each; Younghun wins 1–0 on a two-out walk-off single in the 5th.
 const november28=allGames.find(g=>g.id==='20261128-11');
 assert.equal(november28.innings,5);
-assert.equal(november28.venue,undefined);
 assert.equal(november28.away.player,'yunjae');
 assert.equal(november28.home.player,'younghun');
 assert.deepEqual(november28.away.runs,[0,0,0,0,0]);
@@ -111,8 +111,6 @@ for (const [key,outs,strikeouts,walks,hits,runs,earned] of [['away',14,2,0,10,1,
 }
 for (const key of ['away','home']) assert.equal(november28[key].runs.reduce((a,b)=>a+b,0),november28[key].R);
 assert.equal(november28.plays.length,10);
-run(`renderGame('20261128-11')`);
-assert(app.innerHTML.includes('<span>경기장</span>미등록'));
 let checks = 0;
 
 for (const id of ids) {
