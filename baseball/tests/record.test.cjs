@@ -115,7 +115,7 @@ const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/game11
 s = play(R.newGame(fixture.meta), fixture.actions);
 assert.equal(s.over, true); assert.equal(s.endReason, 'walkoff');
 const record = R.toRecord(s);
-const replayed = C.convert(JSON.parse(JSON.stringify(record)), { games: games.filter(x => x.id !== '20261128-11') });
+const replayed = C.convert(JSON.parse(JSON.stringify(record)), { games: games.slice(0, games.findIndex(x => x.id === '20261128-11')) });
 const stored = games.find(x => x.id === '20261128-11');
 assert.equal(replayed.id, stored.id); assert.equal(replayed.no, stored.no);
 for (const key of ['date', 'label', 'innings', 'venue']) assert.equal(replayed[key], stored[key], key);
