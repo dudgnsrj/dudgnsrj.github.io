@@ -33,7 +33,8 @@ const expectedVenues = {
   '20260920-04':'서당골근린공원', '20260927-05':'서당골근린공원',
   '20261001-06':'어린이집 풋살장', '20261003-07':'208동 놀이터',
   '20261004-08':'208동 놀이터', '20261009-09':'서당골근린공원', '20261025-10':'208동 놀이터',
-  '20261128-11':'208동 놀이터'
+  '20261128-11':'208동 놀이터',
+  '20261220-12':'공원'
 };
 for (const [id, venue] of Object.entries(expectedVenues)) {
   assert.equal(allGames.find(g=>g.id===id).venue,venue);
@@ -111,6 +112,25 @@ for (const [key,outs,strikeouts,walks,hits,runs,earned] of [['away',14,2,0,10,1,
 }
 for (const key of ['away','home']) assert.equal(november28[key].runs.reduce((a,b)=>a+b,0),november28[key].R);
 assert.equal(november28.plays.length,10);
+// GAME 12: December 20 recorder screenshots. Four outs per Yunjae half give Younghun 12 pitching outs.
+const december20 = allGames.filter(g => g.id === '20261220-12');
+assert.equal(december20.length, 1);
+const [parkGame] = december20;
+assert.equal(parkGame.innings, 3);
+assert.deepEqual(parkGame.away.runs, [0,0,1]);
+assert.deepEqual(parkGame.home.runs, [0,0,0]);
+for (const [side, player, batting, pitching] of [
+  [parkGame.away, 'yunjae', [12,1,0,0,0,1,6,0,6,'0.083'], ['3.0',2,0,0,0,2,0]],
+  [parkGame.home, 'younghun', [12,2,1,0,0,0,0,0,2,'0.167'], ['4.0',1,1,1,6,6,0]]
+]) {
+  const b = side.batting, p = side.pitching;
+  assert.equal(side.player, player);
+  assert.deepEqual([b.AB,b.H,b['2B'],b['3B'] ?? 0,b.HR,b.RBI,b.BB,b.HBP,b.SO,(b.H/b.AB).toFixed(3)], batting);
+  assert.deepEqual([p.IP,p.H,p.R,p.ER,p.BB,p.SO,p.HR], pitching);
+}
+assert.equal(parkGame.plays.length, 6);
+assert.equal(parkGame.plays[4][2], '볼넷 · 볼넷 · 병살(2루→3루 · 1루 주자 아웃) · 땅볼(윤재 1–0 영훈) · 삼진');
+
 let checks = 0;
 
 for (const id of ids) {
@@ -248,7 +268,7 @@ assert.equal(yunjaeBadges.comeback.game.no, 'GAME 04'); // 4회말 2–3으로 �
 assert.equal(younghunBadges.comeback.unlocked, false);
 assert.equal(yunjaeBadges['walk-off'].game.no, 'GAME 03');
 assert.equal(yunjaeBadges['hit-chain'].game.no, 'GAME 01'); // 2회 안타 · 안타.
-assert.equal(yunjaeBadges['hits-100'].progress.value, 94);
+assert.equal(yunjaeBadges['hits-100'].progress.value, 95);
 assert.equal(younghunBadges['walk-off'].game.no, 'GAME 11'); // 5회말 2사 만루 끝내기 안타(0–1).
 assert.equal(younghunBadges.shutout.game.no, 'GAME 11'); // 5.0 IP 무실점.
 assert.equal(yunjaeBadges['no-walk'].game.no, 'GAME 11'); // 4.2 IP 볼넷 0.
@@ -271,7 +291,7 @@ for (const [id, list] of [['yunjae', yunjaeBadges], ['younghun', younghunBadges]
 }
 run(`renderBadges('player=yunjae')`);
 assert(app.innerHTML.includes('GAME 04 · 9월 20일 달성'));
-assert(app.innerHTML.includes('94/100'));
+assert(app.innerHTML.includes('95/100'));
 context.location.hash = '#badges';
 run('navigate()');
 assert(app.innerHTML.includes('href="#badges?player=yunjae" class="active"'));
