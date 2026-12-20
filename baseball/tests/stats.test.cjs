@@ -34,7 +34,7 @@ const expectedVenues = {
   '20261001-06':'어린이집 풋살장', '20261003-07':'208동 놀이터',
   '20261004-08':'208동 놀이터', '20261009-09':'서당골근린공원', '20261025-10':'208동 놀이터',
   '20261128-11':'208동 놀이터',
-  '20261220-12':'공원'
+  '20261220-12':'서당골근린공원'
 };
 for (const [id, venue] of Object.entries(expectedVenues)) {
   assert.equal(allGames.find(g=>g.id===id).venue,venue);
