@@ -33,15 +33,31 @@
   }
   function todayKst() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
 
-  function readSetupHash() {
-    const m = location.hash.match(/^#setup=([^&]+)(?:&thread=(\d+))?/);
-    if (!m) return;
-    const url = decodeURIComponent(m[1]);
-    history.replaceState(null, '', location.pathname + location.search);
-    if (!/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(url)) { toast('설정 링크가 올바르지 않아요'); return; }
-    localStorage.setItem(HOOK, url);
-    if (m[2]) localStorage.setItem(THREAD, m[2]); else localStorage.removeItem(THREAD);
+  const validHook = url => /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(url);
+  function saveSetup(link) {
+    const invalid = () => toast('도리가 보낸 설정 링크 전체를 붙여 넣어 주세요.');
+    let page, url, match;
+    try {
+      page = new URL(link);
+      match = page.hash.match(/^#setup=([^&]+)(?:&thread=(\d+))?$/);
+      if (!match) return invalid();
+      url = decodeURIComponent(match[1]);
+    } catch { return invalid(); }
+    const directory = path => path.replace(/index\.html$/, '');
+    if (page.origin !== location.origin || directory(page.pathname) !== directory(location.pathname) || !validHook(url)) return invalid();
+    try {
+      if (match[2]) localStorage.setItem(THREAD, match[2]); else localStorage.removeItem(THREAD);
+      localStorage.setItem(HOOK, url);
+    } catch { return toast('전송 설정을 저장하지 못했어요. 브라우저의 저장 권한을 확인해 주세요.'); }
+    render();
     toast('전송 설정을 저장했어요');
+  }
+
+  function readSetupHash() {
+    if (!location.hash.startsWith('#setup=')) return;
+    const link = location.href;
+    history.replaceState(null, '', location.pathname + location.search);
+    saveSetup(link);
   }
 
   function act(action) {
@@ -197,12 +213,19 @@
       <h1>${NAME[away]} ${game.away.R} : ${game.home.R} ${NAME[home]}</h1>
       <p class="result">${result}${s.endReason === 'walkoff' ? ' · 끝내기' : ''}</p>
       ${linescore(s, game)}
-      <div class="send-box ${sent ? 'ok' : ''}" id="send-box">${sent ? `보냈어요 (${new Date(sent.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}). 도리가 기록실에 올리고 스레드에 답을 남겨요.` : '기록 보내기를 누르면 야구 기록실 스레드로 기록이 가고, 기록실에 자동으로 반영돼요.'}</div>
+      <div class="send-box ${sent ? 'ok' : ''}" id="send-box">${sent ? `보냈어요 (${new Date(sent.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}). 도리가 기록실에 올리고 스레드에 답을 남겨요.` : '기록 보내기를 누르면 전체 경기 기록을 JSON 파일로 만들어 야구 기록실 스레드에 바로 보내요.'}</div>
+      ${sent || sending ? '' : `<details id="send-setup" ${validHook(localStorage.getItem(HOOK)) ? '' : 'open'}>
+        <summary>이 브라우저에서 전송 설정하기</summary>
+        <label class="field"><span>도리가 보낸 비공개 설정 링크를 붙여 넣고 저장한 뒤 기록을 보내세요. 링크는 다른 사람에게 공유하지 마세요.</span>
+          <input id="setup-link" type="password" autocomplete="off" placeholder="설정 링크"></label>
+        <button class="big" data-setup>설정 저장</button>
+      </details>`}
       <div class="end-actions">
-        <button class="primary big" data-send ${sending ? 'disabled' : ''}>${sending ? '보내는 중…' : sent ? '다시 보내기' : '기록 보내기'}</button>
+        <button class="primary big" data-send ${sending || sent ? 'disabled' : ''}>${sending ? '보내는 중…' : sent ? '전송 완료' : '기록 보내기'}</button>
+        <button class="big" data-download>JSON 파일 저장</button>
         <button class="big" data-copy>JSON 복사</button>
-        <button class="big ghost" data-undo>되돌리기 (경기 재개)</button>
-        <button class="big ghost" data-new>새 경기</button>
+        <button class="big ghost" data-undo ${sending ? 'disabled' : ''}>되돌리기 (경기 재개)</button>
+        <button class="big ghost" data-new ${sending ? 'disabled' : ''}>새 경기</button>
       </div>
       ${badges.length ? `<div class="badges"><h3>새로 열리는 도전과제</h3><ul>${badges.map(b => `<li>${esc(b)}</li>`).join('')}</ul></div>` : ''}
       <div class="pcards">${players}</div>
@@ -210,24 +233,45 @@
     </section>`;
   }
 
+  function recordFile(rec) {
+    return new File([JSON.stringify(rec, null, 1)], `game-${rec.meta.date}.json`, { type: 'application/json' });
+  }
+
+  function downloadJson() {
+    const file = recordFile(R.toRecord(state));
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = file.name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  }
+
   async function send() {
+    if (sending || state.sent) return;
     const hook = localStorage.getItem(HOOK);
-    const fail = msg => { const box = document.getElementById('send-box'); box.className = 'send-box err'; box.innerHTML = `${esc(msg)}<br>JSON 복사를 눌러 야구 기록실 스레드에 붙여 넣어 주세요. 도리가 확인할게요.`; };
-    if (!hook) return fail('기록 보내기 설정이 아직 없어요.');
+    const fail = msg => { const box = document.getElementById('send-box'); box.className = 'send-box err'; box.innerHTML = `${esc(msg)}<br>직접 보내려면 ‘JSON 파일 저장’을 누른 뒤 야구 기록실 스레드에 파일을 첨부해 주세요.`; };
+    if (!validHook(hook)) return fail('아래에서 이 브라우저의 전송 설정을 먼저 저장해 주세요.');
     if (navigator.onLine === false) return fail('인터넷에 연결되어 있지 않아요. 연결되면 다시 눌러 주세요.');
     const rec = R.toRecord(state);
     const g = C.convert(rec, { games });
     const content = `[BASEBALL-RECORD v1] ${rec.meta.date} ${NAME[g.away.player]} ${g.away.R}–${g.home.R} ${NAME[g.home.player]}`;
-    const filename = `game-${rec.meta.date}.json`;
+    const file = recordFile(rec);
     const form = new FormData();
-    form.append('payload_json', JSON.stringify({ content, allowed_mentions: { parse: [] }, attachments: [{ id: 0, filename }] }));
-    form.append('files[0]', new Blob([JSON.stringify(rec, null, 1)], { type: 'application/json' }), filename);
+    form.append('payload_json', JSON.stringify({ content, allowed_mentions: { parse: [] }, attachments: [{ id: 0, filename: file.name }] }));
+    form.append('files[0]', file);
     sending = true; render();
     try {
       const thread = localStorage.getItem(THREAD) || DEFAULT_THREAD;
       const res = await fetch(`${hook}?wait=true&thread_id=${thread}`, { method: 'POST', body: form });
       if (!res.ok) throw new Error(`전송 실패 (HTTP ${res.status})`);
       const msg = await res.json();
+      const attachment = msg?.attachments?.[0];
+      if (!msg?.id || msg.channel_id !== thread || msg.attachments?.length !== 1 ||
+          attachment?.filename !== file.name || attachment.size !== file.size) {
+        throw new Error('첨부 파일을 확인할 수 없어요. 다시 보내기 전에 스레드에서 수신 여부를 확인해 주세요.');
+      }
       state = { ...state, sent: { id: msg.id, at: Date.now() } };
       save(); sending = false; render(); toast('기록을 보냈어요');
     } catch (e) {
@@ -261,7 +305,14 @@
     else if ('new' in t.dataset) {
       if (confirm(state.over && state.sent ? '새 경기를 시작할까요?' : '지금 경기 기록을 지우고 새 경기를 시작할까요? 보내지 않은 기록은 사라져요.')) { state = null; save(); render(); }
     }
-    else if ('send' in t.dataset) send();
+    else if ('setup' in t.dataset) {
+      const field = document.getElementById('setup-link');
+      const link = field.value.trim();
+      field.value = '';
+      saveSetup(link);
+    }
+    else if ('send' in t.dataset) return send();
+    else if ('download' in t.dataset) downloadJson();
     else if ('copy' in t.dataset) copyJson();
   });
 
