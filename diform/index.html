@@ -74,7 +74,7 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:960px){body{padding-inline:14px}section{padding:16px}main{gap:14px;grid-template-columns:1.12fr 1fr}#gallery{gap:8px;grid-template-columns:repeat(3,1fr)}}
 @media(max-width:740px){main{display:flex;flex-direction:column}header{padding:14px 0}h1,h2{font-size:21px}#logo{grid-template-columns:repeat(2,12px)}#logo i{height:12px}#actual{padding:8px;gap:4px}#board{gap:12px}#mic{min-height:50px;margin:10px 0 12px}.paper{padding:12px 4px}dialog{padding:14px}#gallery{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}#help{margin:6px 0 0}}
 @media(max-width:370px){.actions{flex-direction:column;align-items:stretch}#stepper button{font-size:14px}.bar{flex-wrap:wrap}}
-#canvas{margin:auto;display:grid;width:max-content;grid-template-columns:repeat(15,clamp(32px,5vw,44px));grid-auto-rows:clamp(32px,5vw,44px)}
+#canvas{margin:auto;display:grid;width:max-content;grid-template-columns:repeat(var(--side),clamp(32px,5vw,44px));grid-auto-rows:clamp(32px,5vw,44px)}
 #editor{width:min(96vw,760px)}
 #paperScroll{overflow:auto;max-height:55dvh;padding:4px}
 @media(max-width:380px){h1{font-size:18px;gap:6px}#actual{font-size:14px}}
@@ -108,6 +108,25 @@ body:has(dialog[open]){overflow:hidden}
 #logout{margin:12px 0 0 auto}
 #board:has(#empty:not([hidden])){justify-content:center;min-height:270px}
 #board:has(#empty:not([hidden]))>:not(#empty){display:none}
+#levels{display:flex;gap:8px;margin:14px 0 6px}
+#levels button{flex:1;flex-direction:column;padding:8px 2px;gap:0}
+#levels small{font-size:13px;color:inherit}
+#levels [aria-pressed=true]{background:var(--ink);color:var(--card)}
+#statusLine{margin-top:12px;padding:12px;background:var(--soft);border-radius:14px;color:var(--accent);font-weight:700}
+#empty.busy svg{display:none}
+#empty.busy:before{content:"";display:block;margin:0 auto 18px;width:44px;height:44px;border:6px solid var(--soft);border-top-color:var(--accent);border-radius:50%;animation:turn 1.2s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#empty.busy:before{animation:none}}
+#empty.busy h2{color:var(--accent)}
+#archive{margin:18px 0}
+#saved{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:10px;max-height:370px;overflow:auto;padding:4px;margin-top:10px}
+#saved button{background:var(--paper);justify-content:flex-start;color:var(--ink);text-align:left;gap:14px;padding:12px}
+#saved small{display:block;font-size:13px}
+#saved canvas{width:66px;height:66px;flex:none;image-rendering:pixelated}
+#archive p{margin-top:8px}
+#board .bar{flex-wrap:wrap}
+#stepper #pieces{font-size:14px}
+#pattern .cell[data-number]:after{font-size:clamp(9px,var(--row-font,14px),14px);line-height:1.1}
 </style>
 <body>
 <section id="gate">
@@ -128,9 +147,16 @@ body:has(dialog[open]){overflow:hidden}
 <main>
  <section id="ask">
   <h2>무엇을 만들까요?</h2>
+  <div id="levels" role="group" aria-label="난이도">
+   <button data-level="easy" aria-pressed="false">쉬움<small>60~95개</small></button>
+   <button data-level="normal" aria-pressed="true">기본<small>100~140개</small></button>
+   <button data-level="challenge" aria-pressed="false">도전<small>145~200개</small></button>
+  </div>
+  <p id="levelInfo">새 도안은 최대 18×18칸이에요.</p>
   <button class="primary" id="mic" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3"/></svg><span>말로 만들기</span></button>
   <form class="row" id="search"><input id="query" aria-label="색깔과 도안 이름" placeholder="예: 빨간 소방차" maxlength="80" autocomplete="off" required><button>만들기</button></form>
   <p id="message" role="status"></p>
+  <div id="statusLine" hidden></div>
   <p id="help">브라우저가 음성을 서버로 보낼 수 있어요. 앱은 녹음하지 않아요. 요청 문장은 공작소 서버로 보내고, 검색한 사진과 함께 Astra가 도안을 만들어요. 개인정보는 말하지 마세요.</p>
  </section>
  <section id="board">
@@ -159,9 +185,16 @@ body:has(dialog[open]){overflow:hidden}
   <p id="photoInfo" role="status">사진은 기기 안에서만 도안으로 바꿔요.</p>
  </section>
 </main>
+<section id="archive">
+ <div class="bar"><h2>내 도안</h2><button id="refresh">새로 고침</button></div>
+ <p>가족 도안은 같은 비밀번호로 다시 볼 수 있어요. 내 사진과 직접 그리거나 고친 도안은 이 기기에만 저장해요.</p>
+ <p id="archiveNote" role="status"></p>
+ <div id="saved"></div>
+</section>
 <details><summary>보호자 안내 · 음성, 사진, 실제 크기</summary>
  <p>작은 블록은 보호자와 함께 사용하세요. 말로 만들려면 HTTPS 주소에서 마이크와 음성 인식을 허용하세요. 지원하지 않는 브라우저에서는 이름을 입력하세요. 예시와 같은 이름도 말하거나 입력하면 새 사진을 검색해요.</p>
- <p>예시 도안은 Unsplash 실물 사진을 보고 특징을 단순하게 그렸어요. 내 사진은 단색 배경에 물체 하나가 크게 나온 사진이 좋아요. 사진과 편집한 도안은 새로 고침하면 사라져요.</p>
+ <p>쉬움은 최대 15×15칸에 60~95개, 기본은 18×18칸에 100~140개, 도전은 21×21칸에 145~200개를 목표로 새 도안을 만들어요. 예시는 원래 모양 그대로예요. 직접 그린 도안이나 사진을 바꾼 도안은 실제 개수가 다를 수 있어요.</p>
+ <p>예시 도안은 Unsplash 실물 사진을 보고 그렸어요. 내 사진은 단색 배경이 좋아요. 사진 원본은 보내거나 저장하지 않아요. 이 브라우저의 사이트 데이터를 지우면 기기 전용 도안도 사라져요. 공용 기기에서는 민감한 사진을 사용하지 마세요.</p>
  <p>화면 보호 필름 위에 블록을 살짝 올리고, 힘을 줘서 끼울 때는 화면에서 내려놓으세요.</p>
 </details>
 <button id="logout">로그아웃</button>
@@ -226,6 +259,7 @@ function counts(line){
 }
 function block(c){return c==='.'?'':`<i style="--c:${colors[c][1]}"></i>`}
 function sizeGrid(el,grid,pitch){
+ el.style.setProperty('--row-font',Math.floor(pitch*.8)+'px')
  el.style.gridTemplateColumns=`repeat(${grid[0].length},${pitch}px)`
  el.style.gridAutoRows=pitch+'px'
 }
@@ -242,14 +276,14 @@ function fit(){
 function render(){
  const {name,grid}=current, all=grid.join('')
  $('title').textContent=name
- $('count').textContent=`${grid[0].length} × ${grid.length}칸 · 블록 ${all.replaceAll('.','').length}개`
+ $('count').textContent=`${levelName(current)} · ${grid[0].length} × ${grid.length}칸 · 블록 ${all.replaceAll('.','').length}개`
  $('legend').innerHTML=counts(all).map(([c,n])=>`<span class="chip" data-color="${c}"><i class="dot" style="--c:${colors[c][1]}"></i>${colors[c][0]} ${n}개</span>`).join('')
  draw($('pattern'),grid,fit(),row)
  $('progress').textContent=row<0?'한 줄씩 따라 해요':`${row+1} / ${grid.length}줄`
- $('pieces').textContent=row<0?'위에서 아래로 시작해요':counts(grid[row]).map(([c,n])=>`${colors[c][0]} ${n}개`).join(' · ')
+ $('pieces').textContent=row<0?'위에서 아래로 시작해요':counts(grid[row]).map(([c,n])=>`${colors[c][0]} ${n}개`).join(' · ')||'빈 줄이에요'
  $('prev').disabled=row<0
  $('next').textContent=row<0?'시작 ›':row===grid.length-1?'전체':'다음 ›'
- for(const btn of $('gallery').children)btn.setAttribute('aria-pressed',String(btn.textContent===name))
+ for(const btn of $('gallery').children)btn.setAttribute('aria-pressed',String(designs.includes(current)&&btn.textContent===name))
 }
 function choose(d){
  interrupt()
@@ -282,6 +316,39 @@ $('next').onclick=()=>{row=row===current.grid.length-1?-1:row+1;render()}
 function say(text){$('message').textContent=text}
 const endpoint='https://experimental-walked-departure-tablets.trycloudflare.com'
 let bearer='',expiry,revision=0
+const levels={easy:['쉬움',15],normal:['기본',18],challenge:['도전',21]}
+let selected='normal',busy=false,clock
+const levelName=d=>levels[d.level]?.[0]||(designs.includes(d)?'예시':'기존 도안')
+function selectLevel(level){
+ selected=level
+ for(const button of $('levels').children)button.setAttribute('aria-pressed',String(button.dataset.level===level))
+ const side=levels[level][1]
+ $('levelInfo').textContent=`새 도안은 최대 ${side}×${side}칸이에요.`
+}
+for(const btn of $('levels').children)btn.onclick=()=>selectLevel(btn.dataset.level)
+function setBusy(on){
+ busy=on
+ clearInterval(clock)
+ $('empty').classList.toggle('busy',on)
+ for(const el of document.querySelectorAll('#levels button,#mic,#query,#search button,#gallery button,#saved button,#refresh,#new,#photo,#edit,#actual'))el.disabled=on
+ $('actual').disabled=on||!current
+ $('statusLine').hidden=!on
+}
+const messages={search:'실물 사진을 찾고 있어요',photo:'사진을 불러오고 있어요',refine:'다른 검색어로 찾고 있어요',design:'Astra가 사진을 분석하고 도안을 그려요',check:'블록 수와 연결을 확인해요',retry:'Astra가 도안을 다시 그려요',saving:'내 도안에 저장하고 있어요',saved:'내 도안에 저장했어요'}
+function showProgress(job){
+ const label=messages[job.stage]||'서버 응답을 기다리고 있어요'
+ const step=job.attempt>1?` · ${job.attempt}번째`:''
+ const tick=()=>{
+  const elapsed=Math.max(0,Math.floor((Date.now()-job.startedAt)/1000))
+  const info=`${levelName(job)} · ${elapsed}초${step}`
+  $('statusLine').textContent=`${label} · ${info}`
+  $('stage').textContent=label
+  $('hint').textContent=info+' · 창을 닫아도 완성되면 내 도안에 저장돼요.'
+ }
+ clearInterval(clock)
+ tick()
+ clock=setInterval(tick,1000)
+}
 function clearBoard(title='사진으로 새 도안 만들기',hint='원하는 모습을 말하거나 적어 주세요. 실물 사진을 찾아 도안을 만들어요.'){
  current=null
  $('actual').disabled=true
@@ -294,6 +361,10 @@ function clearBoard(title='사진으로 새 도안 만들기',hint='원하는 �
 }
 function signOut(reason){
  clearTimeout(expiry)
+ setBusy(false)
+ $('saved').replaceChildren()
+ $('archiveNote').textContent=''
+ remote=[]
  bearer=''
  interrupt()
  for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
@@ -313,7 +384,7 @@ async function api(path,data){
    signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'})
   if(res.status===401&&auth&&auth===bearer)signOut('로그인 시간이 끝났어요. 다시 열어 주세요.')
   const body=await res.json()
-  if(!res.ok)throw new Error(body.error||'요청을 처리하지 못했어요.')
+  if(!res.ok&&res.status!==409)throw new Error(body.error||'요청을 처리하지 못했어요.')
   return body
  }catch(err){
   if(err instanceof TypeError||err instanceof SyntaxError||err.name==='AbortError')throw new Error('공작소 서버에 연결하지 못했어요. 잠시 뒤 다시 시도하세요.')
@@ -335,6 +406,7 @@ $('login').onsubmit=async e=>{
   $('gate').hidden=true
   $('app').hidden=false
   $('gateError').textContent=''
+  refreshHistory()
  }catch(err){$('gateError').textContent=err.message}
  finally{btn.disabled=false}
 }
@@ -343,35 +415,130 @@ $('logout').onclick=async()=>{
  signOut('')
  try{await result}catch{if(!bearer)$('gateError').textContent='기기에서 로그아웃했어요. 서버 연결을 확인해 주세요.'}
 }
-async function search(){
+async function search(active=null){
+ if(busy)return
  const prompt=$('query').value.trim()
- if(!prompt||!bearer)return say('원하는 모양을 입력해 주세요.')
- const mine=++revision,start=Date.now()
- clearBoard('실물 사진을 찾고 있어요',prompt)
- say('사진을 확인하고 새 도안을 만들고 있어요.')
+ if((!active&&!prompt)||!bearer)return say('원하는 모양을 입력해 주세요.')
+ const mine=++revision
+ setBusy(true)
+ clearBoard()
+ say(active?'만들던 도안을 이어서 확인해요.':'도안을 요청했어요.')
+ showProgress(active||{startedAt:Date.now(),level:selected})
  try{
-  const {id}=await api('/jobs',{prompt})
+  const {id}=active||await api('/jobs',{prompt,level:selected})
   if(!/^[\w-]{43}$/.test(id))throw Error('작업 번호를 확인할 수 없어요.')
   while(mine===revision){
-   await new Promise(resolve=>setTimeout(resolve,2000))
-   if(mine!==revision)return
    const job=await api('/jobs/'+id)
    if(mine!==revision)return
    if(job.status==='error')throw Error(job.error)
    if(job.status==='done'){
-    const {photo,grid}=job.result
-    if(!/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(photo.source)||
-       !/^https:\/\/(commons\.wikimedia\.org|creativecommons\.org)\//.test(photo.rights)||
-       !photo.data.startsWith('data:image/jpeg;base64,')||!Array.isArray(grid)||!grid.length||grid.length>15||
-       grid.some(line=>line.length!==grid[0].length||!/^[.derpoygbvtkw]{1,15}$/.test(line)))throw Error('도안 정보를 확인하지 못했어요.')
-    choose(job.result)
+    setBusy(false)
+    displaySaved(job.result)
+    say('완성했어요! 내 도안에 저장했어요.')
+    refreshHistory(false)
     return
    }
-   const seconds=Math.round((Date.now()-start)/1000)
-   if(seconds>720)throw Error('시간이 오래 걸려요. 잠시 후 다시 시도해 주세요.')
-   $('stage').textContent=`Astra가 만들고 있어요 · ${seconds}초`
+   showProgress(job)
+   await new Promise(resolve=>setTimeout(resolve,1500))
   }
- }catch(err){if(mine===revision){say(err.message);clearBoard('도안을 만들지 못했어요',err.message)}}
+ }catch(err){if(mine===revision){setBusy(false);say(err.message);clearBoard('진행 상황을 확인해 주세요',err.message+' 내 도안에서 새로 고침을 눌러 보세요.')}}
+}
+let remote=[],historyVersion=0
+const localPrefix='diform:saved:'+location.pathname+':'
+function usable(item){
+ const grid=item?.grid
+ return typeof item?.name==='string'&&Array.isArray(grid)&&grid.length>0&&grid.length<=21&&
+  grid.every(line=>typeof line==='string'&&line.length===grid[0].length&&/^[.derpoygbvtkw]{1,21}$/.test(line))
+}
+function displaySaved(item){
+ const p=item?.photo
+ if(!usable(item)||p&&(!/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(p.source)||
+   !/^https:\/\/(commons\.wikimedia\.org|creativecommons\.org)\//.test(p.rights)||
+   !p.data.startsWith('data:image/jpeg;base64,')))throw Error('저장한 도안을 확인할 수 없어요.')
+ if(Object.hasOwn(levels,item.level))selectLevel(item.level)
+ choose(item)
+}
+function thumb(grid){
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=84
+ const ctx=canvas.getContext('2d')
+ const scale=Math.floor(84/Math.max(grid.length,grid[0].length))
+ grid.forEach((line,y)=>Array.from(line,(c,x)=>{
+  if(c==='.')return
+  ctx.fillStyle=colors[c][1]
+  ctx.fillRect(Math.floor((84-line.length*scale)/2)+x*scale,Math.floor((84-grid.length*scale)/2)+y*scale,scale,scale)
+ }))
+ return canvas
+}
+function listSaved(note=''){
+ const items=[...remote]
+ try{
+  for(const key of Object.keys(localStorage)){
+   if(!key.startsWith(localPrefix))continue
+   const item=JSON.parse(localStorage.getItem(key))
+   if(usable(item))items.push({...item,device:true,photo:undefined})
+  }
+ }catch{note+=' 이 기기의 저장 목록을 모두 읽지 못했어요.'}
+ $('saved').replaceChildren()
+ $('archiveNote').textContent=note||(!items.length?'아직 저장한 도안이 없어요.':'')
+ for(const item of items.sort((a,b)=>b.savedAt-a.savedAt)){
+  if(!usable(item))continue
+  const btn=document.createElement('button'),label=document.createElement('span')
+  btn.disabled=busy
+  label.textContent=item.name
+  const pieces=item.grid.join('').replaceAll('.','').length
+  for(const text of [`${levelName(item)} · ${pieces}개 · ${item.device?'이 기기':'가족'}`,new Date(item.savedAt).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'})]){
+   const small=document.createElement('small')
+   small.textContent=text
+   label.append(small)
+  }
+  btn.append(thumb(item.grid),label)
+  btn.onclick=async()=>{
+   if(busy)return
+   interrupt()
+   const mine=revision
+   try{
+    const result=item.device?item:(await api('/jobs/'+item.id)).result
+    if(mine!==revision||!bearer)return
+    $('query').value=''
+    displaySaved(result)
+    say('저장한 도안을 열었어요.')
+    $('board').scrollIntoView({block:'nearest'})
+   }catch(err){if(mine===revision)say(err.message)}
+  }
+  $('saved').append(btn)
+ }
+}
+async function refreshHistory(resume=true){
+ const session=bearer,version=++historyVersion
+ if(resume)setBusy(true)
+ const valid=()=>session===bearer&&version===historyVersion
+ try{
+  const library=await api('/history')
+  if(!valid())return
+  remote=library.items
+  if(resume)setBusy(false)
+  listSaved()
+  if(resume&&library.active){
+   interrupt()
+   selectLevel(library.active.level)
+   search(library.active)
+  }
+ }catch(err){
+  if(!valid())return
+  if(resume)setBusy(false)
+  listSaved('가족 도안을 불러오지 못했어요. '+err.message)
+ }
+}
+$('refresh').onclick=()=>{interrupt();refreshHistory()}
+function saveDevice(name,grid,level){
+ const item={name,grid,level,savedAt:Date.now()}
+ choose(item)
+ try{
+  localStorage.setItem(localPrefix+crypto.randomUUID(),JSON.stringify(item))
+  listSaved()
+  say('내 도안에 저장했어요. 이 기기에서만 볼 수 있어요.')
+ }catch{say('이 기기에 저장하지 못했어요. 저장 공간과 브라우저 설정을 확인하세요.')}
 }
 let speech,speechTimer
 function stopSpeech(cancel=true){
@@ -397,7 +564,7 @@ function finishSpeech(){
  },6000)
  try{rec.stop()}catch{stopSpeech();say('음성을 확인하지 못했어요. 다시 말해 주세요.')}
 }
-$('search').onsubmit=e=>{e.preventDefault();interrupt();search()}
+$('search').onsubmit=e=>{e.preventDefault();if(!busy){interrupt();search()}}
 $('query').oninput=interrupt
 $('mic').onclick=()=>{
  if(speech)return finishSpeech()
@@ -490,14 +657,16 @@ function convert(img){
  const mask=pixels.map(p=>corners.some(bg=>distance(p,bg)<3100)?'.':p)
  const part=largest(mask,w)
  if(part.length<12)return
- const source=crop(mask,w,part),ratio=11/Math.max(source.length,source[0].length)
+ const source=crop(mask,w,part)
+ const limit=levels[selected][1],target={easy:78,normal:120,challenge:172}[selected]
+ const ratio=Math.min(limit/Math.max(source.length,source[0].length),Math.sqrt(target/part.length))
  const width=Math.max(2,Math.round(source[0].length*ratio)),height=Math.max(2,Math.round(source.length*ratio))
  const samples=Array.from({length:width*height},(_,i)=>{
   const x=Math.floor(((i%width)+.5)*source[0].length/width)
   const y=Math.floor((Math.floor(i/width)+.5)*source.length/height)
   return source[y][x]
  })
- const palette=counts(samples.map(p=>p==='.'?'.':nearest(p,Object.keys(rgb)))).slice(0,5).map(([c])=>c)
+ const palette=counts(samples.map(p=>p==='.'?'.':nearest(p,Object.keys(rgb)))).slice(0,{easy:4,normal:5,challenge:7}[selected]).map(([c])=>c)
  const cells=samples.map(p=>p==='.'?'.':nearest(p,palette))
  const keep=largest(cells,width)
  if(keep.length>=3)return crop(cells,width,keep).map(line=>line.join(''))
@@ -518,7 +687,7 @@ $('file').onchange=async()=>{
   const grid=convert(img)
   if(!grid){$('photoInfo').textContent='모양을 찾지 못했어요. 배경과 색이 다른 물체 사진을 골라 주세요.';return}
   $('query').value=''
-  choose({name:'내 사진',grid})
+  saveDevice('내 사진',grid,selected)
   $('photoInfo').textContent='가장 큰 모양만 남겼어요. 색칠하기로 고칠 수 있어요.'
  }catch{
   if(photoVersion===version)$('photoInfo').textContent='사진을 읽지 못했어요. JPG나 PNG로 다시 골라 주세요.'
@@ -532,10 +701,14 @@ function interrupt(){
 }
 function editor(blank){
  interrupt()
- const side=15,cells=Array(side*side).fill('.')
+ const level=blank?selected:current.level||selected
+ const side=Math.max(levels[level][1],blank?0:Math.max(current.grid.length,current.grid[0].length))
+ const cells=Array(side*side).fill('.')
  if(!blank)current.grid.forEach((line,y)=>Array.from(line,(c,x)=>cells[y*side+x]=c))
  let paint='r'
  const surface=$('canvas')
+ surface.style.setProperty('--side',side)
+ $('editTitle').textContent=`${levels[level][0]} · ${side}×${side}칸`
  surface.replaceChildren();$('paints').replaceChildren()
  for(const c of [...Object.keys(colors),'.']){
   const btn=document.createElement('button')
@@ -566,7 +739,7 @@ function editor(blank){
  $('apply').onclick=()=>{
   $('editor').close()
   $('query').value=''
-  choose({name:'내 도안',grid:crop(cells,side,largest(cells,side)).map(line=>line.join(''))})
+  saveDevice(blank?'내 도안':current.name+' 수정',crop(cells,side,largest(cells,side)).map(line=>line.join('')),level)
  }
  update();$('editor').showModal();$('paperScroll').scrollTo(0,0)
 }
@@ -639,7 +812,7 @@ function viewportChanged(){
 }
 window.addEventListener('resize',viewportChanged)
 window.visualViewport?.addEventListener('resize',viewportChanged)
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSpeech();viewportChanged()}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(speech)stopSpeech();viewportChanged()}})
 // The preview follows the viewport, not the height its own cells give the paper.
 window.addEventListener('resize',()=>{if(current)sizeGrid($('pattern'),current.grid,fit())})
 clearBoard()
