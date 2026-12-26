@@ -373,18 +373,34 @@ async function search(){
   }
  }catch(err){if(mine===revision){say(err.message);clearBoard('도안을 만들지 못했어요',err.message)}}
 }
-let speech
-function stopSpeech(){
+let speech,speechTimer
+function stopSpeech(cancel=true){
  const previous=speech
  speech=null
+ clearTimeout(speechTimer)
+ $('mic').disabled=false
  $('mic').setAttribute('aria-pressed','false')
  $('mic').lastElementChild.textContent='말로 만들기'
- previous?.abort()
+ if(cancel)previous?.abort()
+}
+function finishSpeech(){
+ const rec=speech
+ if(!rec||$('mic').disabled)return
+ $('mic').disabled=true
+ $('mic').lastElementChild.textContent='말씀을 확인하고 있어요'
+ say('음성 인식이 끝나면 바로 도안을 만들어요.')
+ clearTimeout(speechTimer)
+ speechTimer=setTimeout(()=>{
+  if(speech!==rec)return
+  stopSpeech()
+  say('음성 인식 시간이 지났어요. 다시 말하거나 입력한 내용을 확인해 주세요.')
+ },6000)
+ try{rec.stop()}catch{stopSpeech();say('음성을 확인하지 못했어요. 다시 말해 주세요.')}
 }
 $('search').onsubmit=e=>{e.preventDefault();interrupt();search()}
 $('query').oninput=interrupt
 $('mic').onclick=()=>{
- if(speech){stopSpeech();return say('듣기를 멈췄어요.')}
+ if(speech)return finishSpeech()
  interrupt()
  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition
  if(!isSecureContext||location.protocol==='file:')return say('음성은 HTTPS 주소에서 사용하세요. 지금은 글자로 입력해 주세요.')
@@ -393,20 +409,41 @@ $('mic').onclick=()=>{
  try{
   const rec=speech=new Recognition()
   rec.lang='ko-KR'
+  rec.interimResults=true
+  rec.continuous=false
+  rec.onspeechend=()=>{if(speech===rec)finishSpeech()}
   rec.onresult=e=>{
    if(speech!==rec)return
-   $('query').value=e.results[e.resultIndex||0][0].transcript
-   stopSpeech();search()
+   const results=Array.from(e.results)
+   const text=results.map(r=>r[0].transcript.trim()).join(' ').trim()
+   $('query').value=text
+   if(results.some(r=>r.isFinal===false)){
+    say(text?'듣고 있어요: '+text:'듣고 있어요.')
+    return
+   }
+   stopSpeech(false)
+   if(text)search()
+   else say('목소리가 들리지 않았어요. 다시 말해 주세요.')
   }
   rec.onerror=e=>{
    if(speech!==rec)return
-   stopSpeech()
-   say(({'not-allowed':denied,'service-not-allowed':denied,'audio-capture':'마이크를 확인하거나 글자로 입력해 주세요.',network:'인터넷 연결을 확인하거나 글자로 입력해 주세요.'})[e.error]||'잘 듣지 못했어요. 다시 말하거나 글자로 입력해 주세요.')
+   stopSpeech(false)
+   say(({'no-speech':'목소리가 들리지 않았어요. 다시 말해 주세요.','not-allowed':denied,'service-not-allowed':denied,'audio-capture':'마이크를 확인하거나 글자로 입력해 주세요.',network:'인터넷 연결을 확인하거나 글자로 입력해 주세요.'})[e.error]||'잘 듣지 못했어요. 다시 말하거나 글자로 입력해 주세요.')
   }
-  rec.onend=()=>{if(speech===rec){speech=null;stopSpeech();say('다시 말하거나 글자로 입력해 주세요.')}}
+  rec.onend=()=>{
+   if(speech!==rec)return
+   clearTimeout(speechTimer)
+   speechTimer=setTimeout(()=>{
+    if(speech!==rec)return
+    stopSpeech(false)
+    say('확정된 말이 없어요. 다시 말하거나 글자를 확인하고 만들기를 눌러 주세요.')
+   },1500)
+  }
   $('mic').setAttribute('aria-pressed','true')
-  $('mic').lastElementChild.textContent='듣는 중 · 멈추기'
-  say('색깔과 이름을 말해 보세요.')
+  $('mic').lastElementChild.textContent='말하기 완료'
+  $('query').value=''
+  say('듣고 있어요. 다 말하면 빨간 버튼을 누르세요.')
+  speechTimer=setTimeout(finishSpeech,30000)
   rec.start()
  }catch{stopSpeech();say(denied)}
 }
