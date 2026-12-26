@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="말하거나 사진을 골라 작은 디폼블록 도안을 만들고 한 줄씩 따라 해요.">
+<title>디폼블록 공작소</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f3f2fc;--card:white;--ink:#24213d;--muted:#625f77;--soft:#efebff;--accent:#5536c0;--line:#dcdbe9;--edge:#858099;--focus:#1862ba}
+@media(prefers-color-scheme:dark){:root{--paper:#171624;--card:#252337;--ink:#faf9ff;--muted:#cbc7df;--soft:#373252;--accent:#cabaff;--line:#514e64;--edge:#aaa3bf;--focus:#67dfff}}
+body{margin:0 auto;padding:0 24px 32px;max-width:1180px;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.025em;font-variant-numeric:tabular-nums;scrollbar-color:var(--edge) var(--paper)}
+::selection{background:#d5caff;color:#251352}
+button,input,summary{font:inherit;color:inherit;min-width:44px;min-height:46px;border-radius:14px;cursor:pointer;padding:9px 14px;font-weight:700;border:0;background:var(--soft);touch-action:manipulation}
+input{cursor:text;flex:1;border:1px solid var(--edge);background:var(--card);caret-color:var(--accent);font-weight:500}
+input::placeholder{color:var(--muted)}
+button,header,.bar,.row,.wrap,h1,#legend,.chip{display:flex;align-items:center;justify-content:center;gap:10px}
+button{color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+@media(hover:hover){button:not(:disabled):hover,summary:hover{filter:brightness(.94)}}
+button:not(:disabled):active{transform:scale(.97)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header,.bar{justify-content:space-between}
+header{padding:24px 0}
+h1,h2,h3,p{margin:0}
+h1,h2{font-size:26px;letter-spacing:-.04em}
+h3{font-size:20px}
+#logo{display:grid;grid-template-columns:repeat(2,16px);gap:2px;transform:rotate(-9deg)}
+#logo i{height:16px;border-radius:4px}
+#actual{background:var(--card);box-shadow:0 2px 4px #42307210}
+main{display:grid;grid-template-columns:1.35fr 1fr;grid-template-areas:"board ask" "board library";gap:20px;grid-template-rows:auto 1fr}
+section,dialog{background:var(--card);border-radius:26px;padding:24px;min-width:0;box-shadow:0 5px 18px #37305c08}
+#board{grid-area:board;display:flex;flex-direction:column;gap:18px}
+#ask{grid-area:ask}
+#library{grid-area:library}
+.primary{background:#6241d4;color:white}
+#mic{width:100%;font-size:20px;min-height:60px;margin:16px 0 12px;box-shadow:0 4px 0 #44259f}
+#mic[aria-pressed=true]{background:#b82742;box-shadow:0 4px 0 #881336}
+.small,small,p,summary{color:var(--muted);font-size:14px;font-weight:500}
+summary{background:none;padding:12px 0}
+#help{margin:12px auto 0}
+#message:empty{display:none}
+#message{color:var(--accent);margin-top:12px;font-weight:700}
+#gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px auto 20px}
+#gallery button{color:var(--ink);flex-direction:column;gap:6px;padding:10px 0;background:var(--paper);font-size:15px}
+#gallery button[aria-pressed=true],#paints button[aria-pressed=true]{background:var(--soft);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.mini{height:48px;display:grid;align-content:center}
+.mini i{width:4px;height:4px;border-radius:1px;background:var(--c)}
+.mini{height:60px}
+.mini i[style]{box-shadow:inset 0 0 0 .4px #0003}
+.actions button{flex:1;padding:10px 4px;gap:6px}
+.wrap,#legend{flex-wrap:wrap}
+.chip{gap:7px;font-weight:700}
+.dot{width:21px;height:21px;display:inline-block;border-radius:7px;background:var(--c);box-shadow:inset 0 -3px #0002,inset 0 0 0 1px #0003}
+.paper{display:grid;place-items:center;flex:1;border-radius:20px;background:radial-gradient(var(--line) 1px,transparent 1.5px) 0 0/16px 16px,var(--paper);padding:20px 8px}
+.grid{display:grid;position:relative;width:max-content;margin:auto;isolation:isolate}
+.cell{position:relative;display:grid;place-items:center;background:var(--card);box-shadow:inset 0 0 0 .6px var(--line)}
+.cell i,#strip i{background:var(--c);width:94%;height:94%;border-radius:23%;display:grid;place-items:center;box-shadow:inset 0 -4px #0002,inset 0 0 0 1px #0002}
+.cell i:after,#strip i:after{content:"";width:36%;height:36%;border-radius:50%;background:#0001;box-shadow:inset 0 2px 2px #0003,0 2px #fff6}
+.cell.active{background:var(--soft)}
+.active:before{content:"";position:absolute;inset:0;border-block:2px solid var(--accent)}
+.cell[data-number]:not(button):after{content:attr(data-number);position:absolute;right:104%;width:22px;text-align:center;color:var(--muted);font-size:14px;font-weight:bold}
+.active[data-number]:not(button):after{background:var(--accent);color:var(--card);border-radius:6px}
+#stepper{border-top:1px solid var(--line);padding-top:16px;text-align:center}
+#stepper button{padding:8px}
+#stepper div{flex:1}
+dialog{width:min(94vw,660px);border:none;color:var(--ink);max-height:94dvh;overscroll-behavior:contain}
+dialog::backdrop{background:#15103299}
+dialog p,dialog .wrap,dialog .row{margin:14px 0}
+body:has(dialog[open]){overflow:hidden}
+[hidden]{display:none!important}
+@media(max-width:960px){body{padding-inline:14px}section{padding:16px}main{gap:14px;grid-template-columns:1.12fr 1fr}#gallery{gap:8px;grid-template-columns:repeat(3,1fr)}}
+@media(max-width:740px){main{display:flex;flex-direction:column}header{padding:14px 0}h1,h2{font-size:21px}#logo{grid-template-columns:repeat(2,12px)}#logo i{height:12px}#actual{padding:8px;gap:4px}#board{gap:12px}#mic{min-height:50px;margin:10px 0 12px}.paper{padding:12px 4px}dialog{padding:14px}#gallery{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}#help{margin:6px 0 0}}
+@media(max-width:370px){.actions{flex-direction:column;align-items:stretch}#stepper button{font-size:14px}.bar{flex-wrap:wrap}}
+#canvas{margin:auto;display:grid;width:max-content;grid-template-columns:repeat(15,clamp(32px,5vw,44px));grid-auto-rows:clamp(32px,5vw,44px)}
+#editor{width:min(96vw,760px)}
+#paperScroll{overflow:auto;max-height:55dvh;padding:4px}
+@media(max-width:380px){h1{font-size:18px;gap:6px}#actual{font-size:14px}}
+#canvas button{padding:0;min-width:0;min-height:0;border-radius:3px;background:var(--c,var(--paper));border:1px solid var(--edge)}
+#paints button{padding:8px}
+#photoInfo{margin-top:12px}
+#placement{width:100%;max-width:none;height:100%;max-height:none;margin:0;border-radius:0}
+#setup{max-width:640px;margin:auto}
+.scroll{overflow:auto;padding:12px 24px}
+#strip i{--c:#ab9af5}
+#strip i:after{background:#462694}
+#locked{height:100%;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}
+#holder{display:grid;flex:1;min-height:0;padding:26px;overflow:hidden}
+#locked.movable #holder{overflow:auto;touch-action:pan-x pan-y}
+#locked.movable{touch-action:auto}
+#locked p{text-align:center}
+#pitch{min-width:78px;text-align:center}
+</style>
+<body>
+<header>
+ <h1><span id="logo" aria-hidden="true"><i style="background:#7754e9"></i><i style="background:#ffb72b"></i><i style="background:#ff5a78"></i><i style="background:#39bc9a"></i></span>디폼블록 공작소</h1>
+ <button id="actual"><svg viewBox="0 0 24 24"><path d="M2 7h20v11H2zM7 7v5m5-5v3m5-3v5"/></svg>실제 크기</button>
+</header>
+<main>
+ <section id="ask">
+  <h2>무엇을 만들까요?</h2>
+  <button class="primary" id="mic" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3"/></svg><span>말로 만들기</span></button>
+  <form class="row" id="search"><input id="query" aria-label="색깔과 도안 이름" placeholder="예: 분홍색 고양이" maxlength="100" autocomplete="off"><button>만들기</button></form>
+  <p id="message" role="status"></p>
+  <p id="help">음성은 브라우저가 처리하며 서버로 보낼 수 있어요. 앱은 녹음하지 않아요.</p>
+ </section>
+ <section id="board">
+  <div class="bar"><div><h2 id="title"></h2><p id="count"></p></div><button id="edit"><svg viewBox="0 0 24 24"><path d="m3 21 5-1L21 7l-4-4L4 16zM14 6l4 4"/></svg>색칠하기</button></div>
+  <div class="paper"><div class="grid" id="pattern" role="img"></div></div>
+  <div id="legend"></div>
+  <div class="bar" id="stepper"><button id="prev">‹ 이전</button><div aria-live="polite"><strong id="progress"></strong><p id="pieces"></p></div><button id="next">다음 ›</button></div>
+ </section>
+ <section id="library">
+  <h3>도안 고르기</h3><div id="gallery"></div>
+  <div class="row actions">
+   <button id="photo"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m4 20 10-9 8 8"/></svg>내 사진</button>
+   <button id="new"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>직접 그리기</button>
+  </div>
+  <input hidden id="file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif">
+  <p id="photoInfo" role="status">사진은 기기 안에서만 도안으로 바꿔요.</p>
+ </section>
+</main>
+<details><summary>보호자 안내 · 음성, 사진, 실제 크기</summary>
+ <p>작은 블록은 보호자와 함께 사용하세요. 말로 만들려면 HTTPS 주소에서 마이크와 음성 인식을 허용하세요. 지원하지 않는 브라우저에서는 이름을 입력하세요. 도안 목록에 있는 이름과 색깔을 함께 말해 보세요.</p>
+ <p>예시 도안은 Unsplash 실물 사진을 보고 특징을 단순하게 그렸어요. 내 사진은 단색 배경에 물체 하나가 크게 나온 사진이 좋아요. 사진과 편집한 도안은 새로 고침하면 사라져요.</p>
+ <p>화면 보호 필름 위에 블록을 살짝 올리고, 힘을 줘서 끼울 때는 화면에서 내려놓으세요.</p>
+</details>
+<dialog id="editor" aria-labelledby="editTitle">
+ <h2 id="editTitle">나만의 도안</h2>
+ <p>색을 고르고 칸을 눌러요. 블록은 위아래나 옆으로 붙여 주세요.</p>
+ <div id="paints" class="wrap"></div><div id="paperScroll"><div id="canvas"></div></div>
+ <p id="warning" role="status"></p>
+ <div class="bar"><button id="cancel">취소</button><button class="primary" id="apply">도안 완성</button></div>
+</dialog>
+<dialog id="placement" aria-label="실제 크기 맞추기">
+ <div id="setup">
+  <div class="bar"><h2>블록 크기 맞추기</h2><button id="close">닫기</button></div>
+  <p id="notice" role="status"></p>
+  <p>블록 5개를 가로로 끼워 올려놓으세요. 첫 블록의 가운데를 첫 점에 맞춘 뒤, 마지막 블록의 가운데가 끝 점에 오도록 간격을 조절하세요.</p>
+  <div class="scroll"><div id="strip" class="grid"><i></i><i></i><i></i><i></i><i></i></div></div>
+  <div class="wrap"><button id="less">−1</button><button id="down">−0.1</button><strong id="pitch"></strong><button id="up">+0.1</button><button id="more">+1</button></div>
+  <p>화면 확대를 100%로 되돌리고 확인하세요. 도안이 화면보다 크면 기기를 돌리거나 잠금을 풀고 이동하세요.</p>
+  <div class="wrap"><button id="reset">초기화</button><button class="primary" id="confirm">간격이 맞아요 · 시작</button></div>
+ </div>
+ <div id="locked" hidden>
+  <div class="bar"><h2 id="placedName"></h2><button id="unlock">잠금 풀기</button></div>
+  <p id="lockInfo" role="status"></p>
+  <div id="holder"><div id="placed" class="grid" role="img"></div></div>
+  <div class="wrap" id="tools" hidden><button id="recheck">크기 다시 맞추기</button><button id="exit">끝내기</button></div>
+ </div>
+</dialog>
+<script>
+'use strict'
+const colors={
+ d:['진빨강','#b91f42','진빨강|진빨간'],e:['진초록','#147859','진초록'],
+ r:['빨강','#f44355','빨간|빨강|빨갛|빨게|레드|붉은'],p:['분홍','#ff89bc','분홍|핑크'],
+ o:['주황','#ff8f35','주황|오렌지'],y:['노랑','#ffcf39','노랑|노란|노랗|옐로'],
+ g:['초록','#37b975','초록|녹색|그린'],b:['파랑','#4689f5','파랑|파란|파랗|블루'],
+ v:['보라','#a47bf5','보라|퍼플'],t:['갈색','#ae6842','갈색|갈빛|브라운'],
+ k:['검정','#303042','검정|검은|까만|검게|검은색|블랙'],w:['하양','#fffdfa','하얀|하양|흰|화이트']
+}
+const designs=[
+ ['딸기','r','......gg/..gg.gg.gg/...gggggg/.rrrgggerrr/rrgggrgggrrd/rwprrrrrryrd/rprryrryrrrd/.ryrryrryrd/.rrrrrrrrdd/..rryrrydd/...rrrrdd/....rydd/.....dd'],
+ ['고양이','o','..o.......o/..oo.....oo/..opo...opo/..opoot oopo/.oooottt oooo/.ookko w okkoo/kkokko w okkokk/.oowwwpwwwoo/kkowwwkwwwokk/..wwkkwkkww/...wwwwwww','야옹이|냥이'],
+ ['토끼','w','..ww...ww/.wpw...wpw/.wpw...wpw/.wpw...wpw/.wwwwwwwww/wwwwwwwwwww/wwkkwwwkkww/wwkkwwwkkww/wppwwpwwppw/.wwwwkwwww/..wwkwkww/...wwwww','토깽이'],
+ ['자동차','b','....bbbbbb/...bwwwbwwb/..bwwwwbwwwb/.bbbbbbbbbbbb/brrbbbbbbbbbyy/bbbkkkbbbkkkbb/bbkkwkkbkkwkkb/..kkkkk.kkkkk/...kkk...kkk','차|붕붕이|승용차'],
+ ['해바라기','y','.....yy/..yy.y y.yy/.oyyyyyyyyo/..yyttttyy/oyyttktttyyo/oyyttt tktyyo/..yyttttyy/.oyyyyyyyyo/..yy.gg.yy/.....gg..gg/.....gg.ggg/.....ggggg/.....gg','꽃'],
+ ['강아지','y','....yyyy/...yyyyyy/..ttyyyytt/.tttyyyyttt/tttyyyyyyttt/tttkkyykkttt/tttkkyykkttt/.ttywwwwytt/..yywkkwyy/...wwkkww/....wppw/.....pp','멍멍이|개'],
+ ['사과','r','.....t..ggg/.....tgggg/.....tgg/..rrrtrrrr/.rprrrrrrrd/rpwrrrrrrrdd/rwrrrrrrrrrd/rprrrrrrrrrd/.rrrrrrrrdd/.rrrrrrrrdd/..rrrrrrdd/...rr..dd'],
+ ['물고기','o','.....yyy/....yyyyy/...oooowoo...o/..ooooowwoo.oo/.owwoooowwoooo/ookwooyywwoyyo/.owwooyyywoooo/..ooooowwoo.oo/...oooowoo...o/.....yyy','금붕어|생선'],
+ ['튤립','p','.p...p...p/.pp.ppp.pp/.prppppprp/.pprppprpp/.ppprprppp/.pwpprpppp/.ppppppprr/..ppppprr/...rrrrr/.....g/g....g....g/gg...g...gg/.ggg.g.ggg/..ggggggg/.....g'],
+ ['나무','g','......g/.....ggg/....gggge/...gggggee/....gggee/...gggggee/..ggggggeee/...gggggee/..gggggggee/.gggggggeeee/ggggggggeeeee/.....ttt/.....ttt','소나무'],
+ ['앵무새','b','....bbbb/...bbwwbb/..bbwkwwbb/..bbwwwkkkk/..byyykkkkk/..bbyyy..kk/.bbbyyyy/.bbbbyyy/bbbbbyyy/bbbbyyy/.bbyyy/.bbttt/.bb/bb/b','새'],
+ ['바나나','y','..........tt/..........ty/.........yyy/........ywyyo/........ywyyo/.......ywwyyo/......ywwyyyo/.....yyyyyyo/...yyyyyyyoo/.yyyyyyyyoo/tyyyyyyooo/.ooooooo']
+].map(([name,ink,rows,aliases])=>{
+ const lines=rows.replaceAll(' ','').split('/'),width=Math.max(...lines.map(line=>line.length))
+ return {name,ink,grid:lines.map(line=>line.padEnd(width,'.')),aliases}
+})
+const $=id=>document.getElementById(id)
+let current=designs[0],row=-1
+function counts(line){
+ const totals={}
+ for(const c of line)if(c!=='.')totals[c]=(totals[c]||0)+1
+ return Object.entries(totals).sort((a,b)=>b[1]-a[1])
+}
+function block(c){return c==='.'?'':`<i style="--c:${colors[c][1]}"></i>`}
+function sizeGrid(el,grid,pitch){
+ el.style.gridTemplateColumns=`repeat(${grid[0].length},${pitch}px)`
+ el.style.gridAutoRows=pitch+'px'
+}
+function draw(el,grid,pitch,highlight=-1){
+ sizeGrid(el,grid,pitch)
+ el.innerHTML=grid.map((line,y)=>Array.from(line,(c,x)=>
+  `<span class="cell${highlight===y?' active':''}" data-color="${c}" ${x?'':`data-number="${y+1}"`}>${block(c)}</span>`).join('')).join('')
+ el.setAttribute('aria-label',grid.map((line,i)=>`${i+1}줄: `+Array.from(line,c=>colors[c]?.[0]||'빈칸').join(' ')).join('. '))
+}
+function fit(){
+ const {grid}=current
+ return Math.floor(Math.min(54,432/grid.length,($('pattern').parentElement.clientWidth-64)/grid[0].length))
+}
+function render(){
+ const {name,grid}=current, all=grid.join('')
+ $('title').textContent=name
+ $('count').textContent=`${grid[0].length} × ${grid.length}칸 · 블록 ${all.replaceAll('.','').length}개`
+ $('legend').innerHTML=counts(all).map(([c,n])=>`<span class="chip" data-color="${c}"><i class="dot" style="--c:${colors[c][1]}"></i>${colors[c][0]} ${n}개</span>`).join('')
+ draw($('pattern'),grid,fit(),row)
+ $('progress').textContent=row<0?'한 줄씩 따라 해요':`${row+1} / ${grid.length}줄`
+ $('pieces').textContent=row<0?'위에서 아래로 시작해요':counts(grid[row]).map(([c,n])=>`${colors[c][0]} ${n}개`).join(' · ')
+ $('prev').disabled=row<0
+ $('next').textContent=row<0?'시작 ›':row===grid.length-1?'전체':'다음 ›'
+ for(const btn of $('gallery').children)btn.setAttribute('aria-pressed',String(btn.textContent===name))
+}
+function choose(d){
+ interrupt()
+ current=d;row=-1
+ $('message').textContent=''
+ render()
+ if(matchMedia('(max-width:740px)').matches)$('board').scrollIntoView({block:'nearest'})
+}
+for(const d of designs){
+ const btn=document.createElement('button')
+ btn.innerHTML=`<span class="mini" style="grid-template-columns:repeat(${d.grid[0].length},4px)">${Array.from(d.grid.join(''),c=>block(c)||'<i></i>').join('')}</span>${d.name}`
+ btn.onclick=()=>{$('query').value=d.name;choose(d)}
+ $('gallery').append(btn)
+}
+$('prev').onclick=()=>{row--;render()}
+$('next').onclick=()=>{row=row===current.grid.length-1?-1:row+1;render()}
+function say(text){$('message').textContent=text}
+function search(){
+ const text=$('query').value.replace(/[\s.,!?~]/g,'')
+ const found=Object.keys(colors).filter(c=>new RegExp(colors[c][2]).test(text.replace(c==='r'||c==='g'?/진(빨강|빨간|초록)/g:/^$/,'')))
+ const ink=found[0]
+ const noun=text.replace(ink?new RegExp(`(${colors[ink][2]})(색깔|색)?(으로|로|인)?`):/^$/,'')
+  .replace(/^(안녕|나는|저는|난|귀여운|예쁜|작은|큰|디폼블[록럭](으로)?)+/,'')
+ const d=designs.find(item=>new RegExp(`^(${item.name}|${item.aliases||item.name})(을|를|이|가|으로|로|모양|도안|그림|하나|좀|디폼블[록럭]|색칠해|해|만들어|만들고싶어|보고싶어|보여|그려|주라|줄래|주세요|줘|요|부탁해)*$`).test(noun))
+ if(!d||found.length>1)return say('도안을 찾지 못했어요. 목록에서 하나를 고르거나 내 사진으로 만들어 보세요.')
+ if(!ink)return choose(d)
+ // Keep eyes and markings visible even when the chosen paint matches them.
+ const contrast=['k','t','v','b'].includes(ink)?'w':'k'
+ const spare=Object.keys(colors).find(c=>c!==ink&&c!==contrast&&!d.grid.join('').includes(c))
+ const grid=d.grid.map(line=>Array.from(line,c=>c===d.ink?ink:c===ink?(d.grid.join('').includes(contrast)&&contrast!==d.ink?spare:contrast):c).join(''))
+ choose({...d,grid,name:colors[ink][0]+' '+d.name})
+}
+let speech
+function stopSpeech(){
+ const previous=speech
+ speech=null
+ $('mic').setAttribute('aria-pressed','false')
+ $('mic').lastElementChild.textContent='말로 만들기'
+ previous?.abort()
+}
+$('search').onsubmit=e=>{e.preventDefault();interrupt();search()}
+$('query').oninput=interrupt
+$('mic').onclick=()=>{
+ if(speech){stopSpeech();return say('듣기를 멈췄어요.')}
+ interrupt()
+ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition
+ if(!isSecureContext||location.protocol==='file:')return say('음성은 HTTPS 주소에서 사용하세요. 지금은 글자로 입력해 주세요.')
+ if(!Recognition)return say('이 브라우저는 음성 인식을 지원하지 않아요. 글자로 입력해 주세요.')
+ const denied='마이크와 음성 인식 권한을 허용하거나 글자로 입력해 주세요.'
+ try{
+  const rec=speech=new Recognition()
+  rec.lang='ko-KR'
+  rec.onresult=e=>{
+   if(speech!==rec)return
+   $('query').value=e.results[e.resultIndex||0][0].transcript
+   stopSpeech();search()
+  }
+  rec.onerror=e=>{
+   if(speech!==rec)return
+   stopSpeech()
+   say(({'not-allowed':denied,'service-not-allowed':denied,'audio-capture':'마이크를 확인하거나 글자로 입력해 주세요.',network:'인터넷 연결을 확인하거나 글자로 입력해 주세요.'})[e.error]||'잘 듣지 못했어요. 다시 말하거나 글자로 입력해 주세요.')
+  }
+  rec.onend=()=>{if(speech===rec){speech=null;stopSpeech();say('다시 말하거나 글자로 입력해 주세요.')}}
+  $('mic').setAttribute('aria-pressed','true')
+  $('mic').lastElementChild.textContent='듣는 중 · 멈추기'
+  say('색깔과 이름을 말해 보세요.')
+  rec.start()
+ }catch{stopSpeech();say(denied)}
+}
+// Keep only edge-connected cells. The editor rejects splits rather than dropping pieces.
+function largest(cells,width){
+ const left=new Set(cells.flatMap((c,i)=>c==='.'?[]:[i]))
+ let best=[]
+ while(left.size){
+  const part=[left.values().next().value]
+  left.delete(part[0])
+  for(const i of part){
+   for(const j of [i-width,i+width,i-1,i+1]){
+    if((Math.abs(j-i)===width||Math.floor(j/width)===Math.floor(i/width))&&left.delete(j))part.push(j)
+   }
+  }
+  if(part.length>best.length)best=part
+ }
+ return best
+}
+function crop(cells,w,part){
+ const xs=part.map(i=>i%w),ys=part.map(i=>Math.floor(i/w))
+ const x=Math.min(...xs),y=Math.min(...ys),right=Math.max(...xs),bottom=Math.max(...ys)
+ const result=Array.from({length:bottom-y+1},()=>Array(right-x+1).fill('.'))
+ for(const i of part)result[Math.floor(i/w)-y][i%w-x]=cells[i]
+ return result
+}
+const rgb=Object.fromEntries(Object.entries(colors).map(([key,[,hex]])=>[key,hex.slice(1).match(/../g).map(v=>parseInt(v,16))]))
+const distance=(a,b)=>a.reduce((sum,n,i)=>sum+(n-b[i])**2,0)
+function nearest(pixel,palette){
+ return palette.reduce((a,b)=>distance(pixel,rgb[a])<=distance(pixel,rgb[b])?a:b)
+}
+function convert(img){
+ const canvas=document.createElement('canvas')
+ const scale=64/Math.max(img.naturalWidth,img.naturalHeight)
+ const w=canvas.width=Math.max(3,Math.round(img.naturalWidth*scale))
+ const h=canvas.height=Math.max(3,Math.round(img.naturalHeight*scale))
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h)
+ ctx.imageSmoothingQuality='high'
+ ctx.drawImage(img,0,0,w,h)
+ const data=ctx.getImageData(0,0,w,h).data
+ const pixels=Array.from({length:w*h},(_,i)=>[...data.slice(4*i,4*i+3)])
+ const corners=[pixels[0],pixels[w-1],pixels[w*(h-1)],pixels.at(-1)]
+ const mask=pixels.map(p=>corners.some(bg=>distance(p,bg)<3100)?'.':p)
+ const part=largest(mask,w)
+ if(part.length<12)return
+ const source=crop(mask,w,part),ratio=11/Math.max(source.length,source[0].length)
+ const width=Math.max(2,Math.round(source[0].length*ratio)),height=Math.max(2,Math.round(source.length*ratio))
+ const samples=Array.from({length:width*height},(_,i)=>{
+  const x=Math.floor(((i%width)+.5)*source[0].length/width)
+  const y=Math.floor((Math.floor(i/width)+.5)*source.length/height)
+  return source[y][x]
+ })
+ const palette=counts(samples.map(p=>p==='.'?'.':nearest(p,Object.keys(rgb)))).slice(0,5).map(([c])=>c)
+ const cells=samples.map(p=>p==='.'?'.':nearest(p,palette))
+ const keep=largest(cells,width)
+ if(keep.length>=3)return crop(cells,width,keep).map(line=>line.join(''))
+}
+let photoVersion=0
+$('photo').onclick=()=>{stopSpeech();$('file').click()}
+$('file').onchange=async()=>{
+ const file=$('file').files[0]
+ if(!file)return
+ const version=++photoVersion
+ $('file').value=''
+ const url=URL.createObjectURL(file),img=new Image()
+ $('photoInfo').textContent='사진을 읽고 있어요.'
+ try{
+  img.src=url
+  await img.decode()
+  if(photoVersion!==version)return
+  const grid=convert(img)
+  if(!grid){$('photoInfo').textContent='모양을 찾지 못했어요. 배경과 색이 다른 물체 사진을 골라 주세요.';return}
+  $('query').value=''
+  choose({name:'내 사진',grid})
+  $('photoInfo').textContent='가장 큰 모양만 남겼어요. 색칠하기로 고칠 수 있어요.'
+ }catch{
+  if(photoVersion===version)$('photoInfo').textContent='사진을 읽지 못했어요. JPG나 PNG로 다시 골라 주세요.'
+ }finally{URL.revokeObjectURL(url)}
+}
+function interrupt(){
+ stopSpeech();say('');photoVersion++
+ if($('photoInfo').textContent==='사진을 읽고 있어요.')$('photoInfo').textContent='사진 선택을 취소했어요.'
+}
+function editor(blank){
+ interrupt()
+ const side=15,cells=Array(side*side).fill('.')
+ if(!blank)current.grid.forEach((line,y)=>Array.from(line,(c,x)=>cells[y*side+x]=c))
+ let paint='r'
+ const surface=$('canvas')
+ surface.replaceChildren();$('paints').replaceChildren()
+ for(const c of [...Object.keys(colors),'.']){
+  const btn=document.createElement('button')
+  btn.innerHTML=c==='.'?'지우개':`<i class="dot" style="--c:${colors[c][1]}"></i>`
+  btn.setAttribute('aria-label',colors[c]?.[0]||'지우개')
+  btn.setAttribute('aria-pressed',String(c===paint))
+  btn.onclick=()=>{
+   paint=c
+   for(const b of $('paints').children)b.setAttribute('aria-pressed',String(b===btn))
+  }
+  $('paints').append(btn)
+ }
+ function update(){
+  const n=cells.filter(c=>c!=='.').length
+  const valid=n>0&&largest(cells,side).length===n
+  $('warning').textContent=valid?`블록 ${n}개`:n?'떨어진 블록을 이어 주세요.':'첫 블록을 놓아 보세요.'
+  $('apply').disabled=!valid
+ }
+ cells.forEach((_,i)=>{
+  const btn=document.createElement('button')
+  function refresh(){
+   btn.style.setProperty('--c',colors[cells[i]]?.[1]||'var(--paper)')
+   btn.setAttribute('aria-label',`${Math.floor(i/side)+1}줄 ${i%side+1}칸 ${colors[cells[i]]?.[0]||'빈칸'}`)
+  }
+  btn.onclick=()=>{cells[i]=paint;refresh();update()}
+  refresh();surface.append(btn)
+ })
+ $('apply').onclick=()=>{
+  $('editor').close()
+  $('query').value=''
+  choose({name:'내 도안',grid:crop(cells,side,largest(cells,side)).map(line=>line.join(''))})
+ }
+ update();$('editor').showModal();$('paperScroll').scrollTo(0,0)
+}
+$('cancel').onclick=()=>$('editor').close()
+$('edit').onclick=()=>editor(false)
+$('new').onclick=()=>editor(true)
+const key='block-play:pitch:'+location.pathname
+let pitch=40,stored=false
+function storage(op){
+ try{
+  if(op==='reset')localStorage.removeItem(key)
+  if(op==='save')localStorage.setItem(key,String(pitch))
+  const n=Number(localStorage.getItem(key))
+  stored=n>=12&&n<=100
+  pitch=stored?n:40
+  return true
+ }catch{return false}
+}
+function adjust(delta){
+ pitch=Math.max(12,Math.min(100,Math.round((pitch+delta)*10)/10))
+ sizeGrid($('strip'),['.....'],pitch)
+ $('pitch').textContent=pitch.toFixed(1)+' px'
+ $('less').disabled=$('down').disabled=pitch===12
+ $('more').disabled=$('up').disabled=pitch===100
+}
+for(const [id,delta] of Object.entries({less:-1,down:-.1,up:.1,more:1}))$(id).onclick=()=>adjust(delta)
+const zoomed=()=>Math.abs((window.visualViewport?.scale??1)-1)>.001
+function setup(message){
+ $('locked').hidden=true
+ $('setup').hidden=false
+ $('notice').textContent=message
+ $('confirm').disabled=zoomed()
+ adjust(0)
+}
+$('actual').onclick=()=>{
+ interrupt()
+ const ok=storage('load')
+ $('placement').showModal()
+ setup(!ok?'이 브라우저에서는 간격이 저장되지 않아요.':stored?'저장된 간격이에요. 블록을 올려 다시 확인하세요.':'처음에는 실제 블록으로 맞춰 주세요.')
+}
+$('close').onclick=$('exit').onclick=()=>$('placement').close()
+$('reset').onclick=()=>{
+ pitch=40
+ setup(storage('reset')?'저장한 간격을 지웠어요. 다시 맞춰 주세요.':'저장값을 지울 수 없어요. 이 화면에서만 초기화했어요.')
+}
+function lock(movable){
+ $('locked').classList.toggle('movable',movable)
+ $('tools').hidden=!movable
+ $('unlock').textContent=movable?'다시 잠그기':'잠금 풀기'
+ const box=$('holder')
+ const overflow=box.scrollWidth>box.clientWidth||box.scrollHeight>box.clientHeight
+ $('lockInfo').textContent=movable?'도안을 옮긴 뒤 다시 잠그세요.':overflow?'크기는 그대로예요. 잠금을 풀고 도안을 옮기세요.':'화면이 잠겼어요. 도안 위에 블록을 올려 보세요.'
+}
+$('confirm').onclick=()=>{
+ if(zoomed())return setup('확대를 해제하고 다시 맞춰 주세요.')
+ const saved=storage('save')
+ $('setup').hidden=true
+ $('locked').hidden=false
+ $('placedName').textContent=current.name+(saved?'':' (저장 안 됨)')
+ draw($('placed'),current.grid,pitch)
+ lock(false)
+ $('holder').scrollTo(0,0)
+ $('unlock').focus({preventScroll:true})
+}
+$('unlock').onclick=()=>lock($('tools').hidden)
+$('recheck').onclick=()=>setup('실제 블록을 올려 다시 맞춰 주세요.')
+function viewportChanged(){
+ if(!$('placement').open)return
+ setup('화면 크기가 바뀌었어요. 확대를 해제하고 간격을 다시 확인하세요.')
+}
+window.addEventListener('resize',viewportChanged)
+window.visualViewport?.addEventListener('resize',viewportChanged)
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSpeech();viewportChanged()}})
+// The preview follows the viewport, not the height its own cells give the paper.
+window.addEventListener('resize',()=>sizeGrid($('pattern'),current.grid,fit()))
+render()
+</script>
+</body>
+</html>
