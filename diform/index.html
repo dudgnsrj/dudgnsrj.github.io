@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="말하거나 사진을 골라 작은 디폼블록 도안을 만들고 한 줄씩 따라 해요.">
 <title>디폼블록 공작소</title>
@@ -91,8 +92,35 @@ body:has(dialog[open]){overflow:hidden}
 #locked.movable{touch-action:auto}
 #locked p{text-align:center}
 #pitch{min-width:78px;text-align:center}
+#gate{width:min(420px,100%);margin:14vh auto 0;text-align:center;padding:32px 22px}
+#gate h1{margin:16px 0 10px}
+#gate input,#gate button{display:block;width:100%;margin-top:16px;text-align:center}
+#gate input{letter-spacing:.4em;font-size:24px}
+#gate p{margin-top:10px}
+#gateError{color:var(--accent)}
+#source{display:grid;grid-template-columns:minmax(90px,32%) 1fr;align-items:center;gap:14px}
+#source img{width:100%;max-height:154px;object-fit:contain;border-radius:12px}
+#source a{color:var(--accent);font-weight:700;font-size:14px;overflow-wrap:anywhere}
+#source p{overflow-wrap:anywhere;word-break:normal}
+#empty{padding:36px 22px;align-self:center;text-align:center}
+#empty svg{width:72px;height:72px;color:var(--accent);margin-bottom:18px}
+#empty p{margin:12px auto;max-width:28ch}
+#logout{margin:12px 0 0 auto}
+#board:has(#empty:not([hidden])){justify-content:center;min-height:270px}
+#board:has(#empty:not([hidden]))>:not(#empty){display:none}
 </style>
 <body>
+<section id="gate">
+ <svg viewBox="0 0 24 24" style="width:46px;height:46px;color:var(--accent)"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg>
+ <h1>디폼블록 공작소</h1>
+ <form id="login" autocomplete="off">
+  <label for="password">네 자리 비밀번호를 입력해 주세요.</label>
+  <input id="password" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" required>
+  <button class="primary">공작소 열기</button>
+ </form>
+ <p id="gateError" role="alert"></p>
+</section>
+<div id="app" hidden>
 <header>
  <h1><span id="logo" aria-hidden="true"><i style="background:#7754e9"></i><i style="background:#ffb72b"></i><i style="background:#ff5a78"></i><i style="background:#39bc9a"></i></span>디폼블록 공작소</h1>
  <button id="actual"><svg viewBox="0 0 24 24"><path d="M2 7h20v11H2zM7 7v5m5-5v3m5-3v5"/></svg>실제 크기</button>
@@ -101,18 +129,28 @@ body:has(dialog[open]){overflow:hidden}
  <section id="ask">
   <h2>무엇을 만들까요?</h2>
   <button class="primary" id="mic" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3"/></svg><span>말로 만들기</span></button>
-  <form class="row" id="search"><input id="query" aria-label="색깔과 도안 이름" placeholder="예: 분홍색 고양이" maxlength="100" autocomplete="off"><button>만들기</button></form>
+  <form class="row" id="search"><input id="query" aria-label="색깔과 도안 이름" placeholder="예: 빨간 소방차" maxlength="80" autocomplete="off" required><button>만들기</button></form>
   <p id="message" role="status"></p>
-  <p id="help">음성은 브라우저가 처리하며 서버로 보낼 수 있어요. 앱은 녹음하지 않아요.</p>
+  <p id="help">브라우저가 음성을 서버로 보낼 수 있어요. 앱은 녹음하지 않아요. 요청 문장은 공작소 서버로 보내고, 검색한 사진과 함께 Astra가 도안을 만들어요. 개인정보는 말하지 마세요.</p>
  </section>
  <section id="board">
+  <div id="empty">
+   <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><rect x="27" y="3" width="18" height="18" rx="4"/><rect x="3" y="27" width="18" height="18" rx="4"/><path d="M36 27v18m-9-9h18"/></svg>
+   <h2 id="stage">사진으로 새 도안 만들기</h2>
+   <p id="hint">원하는 모습을 말하거나 적어 주세요. 실물 사진을 찾아 도안을 만들어요.</p>
+  </div>
   <div class="bar"><div><h2 id="title"></h2><p id="count"></p></div><button id="edit"><svg viewBox="0 0 24 24"><path d="m3 21 5-1L21 7l-4-4L4 16zM14 6l4 4"/></svg>색칠하기</button></div>
   <div class="paper"><div class="grid" id="pattern" role="img"></div></div>
   <div id="legend"></div>
+  <div id="source" hidden>
+   <img id="reference" alt="도안을 만들 때 참고한 실물 사진">
+   <div><a id="credit" target="_blank" rel="noopener noreferrer"></a><p id="author"></p>
+    <a id="rights" target="_blank" rel="noopener noreferrer"></a><p id="detail"></p></div>
+  </div>
   <div class="bar" id="stepper"><button id="prev">‹ 이전</button><div aria-live="polite"><strong id="progress"></strong><p id="pieces"></p></div><button id="next">다음 ›</button></div>
  </section>
  <section id="library">
-  <h3>도안 고르기</h3><div id="gallery"></div>
+  <h3>미리 그린 예시 고르기</h3><div id="gallery"></div>
   <div class="row actions">
    <button id="photo"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m4 20 10-9 8 8"/></svg>내 사진</button>
    <button id="new"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>직접 그리기</button>
@@ -122,10 +160,12 @@ body:has(dialog[open]){overflow:hidden}
  </section>
 </main>
 <details><summary>보호자 안내 · 음성, 사진, 실제 크기</summary>
- <p>작은 블록은 보호자와 함께 사용하세요. 말로 만들려면 HTTPS 주소에서 마이크와 음성 인식을 허용하세요. 지원하지 않는 브라우저에서는 이름을 입력하세요. 도안 목록에 있는 이름과 색깔을 함께 말해 보세요.</p>
+ <p>작은 블록은 보호자와 함께 사용하세요. 말로 만들려면 HTTPS 주소에서 마이크와 음성 인식을 허용하세요. 지원하지 않는 브라우저에서는 이름을 입력하세요. 예시와 같은 이름도 말하거나 입력하면 새 사진을 검색해요.</p>
  <p>예시 도안은 Unsplash 실물 사진을 보고 특징을 단순하게 그렸어요. 내 사진은 단색 배경에 물체 하나가 크게 나온 사진이 좋아요. 사진과 편집한 도안은 새로 고침하면 사라져요.</p>
  <p>화면 보호 필름 위에 블록을 살짝 올리고, 힘을 줘서 끼울 때는 화면에서 내려놓으세요.</p>
 </details>
+<button id="logout">로그아웃</button>
+</div>
 <dialog id="editor" aria-labelledby="editTitle">
  <h2 id="editTitle">나만의 도안</h2>
  <p>색을 고르고 칸을 눌러요. 블록은 위아래나 옆으로 붙여 주세요.</p>
@@ -178,7 +218,7 @@ const designs=[
  return {name,ink,grid:lines.map(line=>line.padEnd(width,'.')),aliases}
 })
 const $=id=>document.getElementById(id)
-let current=designs[0],row=-1
+let current=null,row=-1
 function counts(line){
  const totals={}
  for(const c of line)if(c!=='.')totals[c]=(totals[c]||0)+1
@@ -213,6 +253,19 @@ function render(){
 }
 function choose(d){
  interrupt()
+ $('empty').hidden=true
+ $('actual').disabled=false
+ $('source').hidden=!d.photo
+ if(d.photo){
+  const p=d.photo
+  $('reference').src=p.data
+  $('credit').href=p.source
+  $('credit').textContent=p.title
+  $('author').textContent='Wikimedia Commons · '+p.author
+  $('rights').href=p.rights
+  $('rights').textContent=p.license
+  $('detail').textContent='Astra · '+d.observed
+ }
  current=d;row=-1
  $('message').textContent=''
  render()
@@ -227,20 +280,98 @@ for(const d of designs){
 $('prev').onclick=()=>{row--;render()}
 $('next').onclick=()=>{row=row===current.grid.length-1?-1:row+1;render()}
 function say(text){$('message').textContent=text}
-function search(){
- const text=$('query').value.replace(/[\s.,!?~]/g,'')
- const found=Object.keys(colors).filter(c=>new RegExp(colors[c][2]).test(text.replace(c==='r'||c==='g'?/진(빨강|빨간|초록)/g:/^$/,'')))
- const ink=found[0]
- const noun=text.replace(ink?new RegExp(`(${colors[ink][2]})(색깔|색)?(으로|로|인)?`):/^$/,'')
-  .replace(/^(안녕|나는|저는|난|귀여운|예쁜|작은|큰|디폼블[록럭](으로)?)+/,'')
- const d=designs.find(item=>new RegExp(`^(${item.name}|${item.aliases||item.name})(을|를|이|가|으로|로|모양|도안|그림|하나|좀|디폼블[록럭]|색칠해|해|만들어|만들고싶어|보고싶어|보여|그려|주라|줄래|주세요|줘|요|부탁해)*$`).test(noun))
- if(!d||found.length>1)return say('도안을 찾지 못했어요. 목록에서 하나를 고르거나 내 사진으로 만들어 보세요.')
- if(!ink)return choose(d)
- // Keep eyes and markings visible even when the chosen paint matches them.
- const contrast=['k','t','v','b'].includes(ink)?'w':'k'
- const spare=Object.keys(colors).find(c=>c!==ink&&c!==contrast&&!d.grid.join('').includes(c))
- const grid=d.grid.map(line=>Array.from(line,c=>c===d.ink?ink:c===ink?(d.grid.join('').includes(contrast)&&contrast!==d.ink?spare:contrast):c).join(''))
- choose({...d,grid,name:colors[ink][0]+' '+d.name})
+const endpoint='https://experimental-walked-departure-tablets.trycloudflare.com'
+let bearer='',expiry,revision=0
+function clearBoard(title='사진으로 새 도안 만들기',hint='원하는 모습을 말하거나 적어 주세요. 실물 사진을 찾아 도안을 만들어요.'){
+ current=null
+ $('actual').disabled=true
+ $('empty').hidden=false
+ $('stage').textContent=title
+ $('hint').textContent=hint
+ $('source').hidden=true
+ $('reference').removeAttribute('src')
+ for(const b of $('gallery').children)b.setAttribute('aria-pressed','false')
+}
+function signOut(reason){
+ clearTimeout(expiry)
+ bearer=''
+ interrupt()
+ for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
+ $('query').value=''
+ clearBoard()
+ $('app').hidden=true
+ $('gate').hidden=false
+ $('gateError').textContent=reason
+}
+async function api(path,data){
+ const auth=bearer,headers={}
+ if(auth)headers.Authorization='Bearer '+auth
+ if(data)headers['Content-Type']='application/json'
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),18000)
+ try{
+  const res=await fetch(endpoint+path,{method:data?'POST':'GET',headers,body:JSON.stringify(data),
+   signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'})
+  if(res.status===401&&auth&&auth===bearer)signOut('로그인 시간이 끝났어요. 다시 열어 주세요.')
+  const body=await res.json()
+  if(!res.ok)throw new Error(body.error||'요청을 처리하지 못했어요.')
+  return body
+ }catch(err){
+  if(err instanceof TypeError||err instanceof SyntaxError||err.name==='AbortError')throw new Error('공작소 서버에 연결하지 못했어요. 잠시 뒤 다시 시도하세요.')
+  throw err
+ }finally{clearTimeout(timeout)}
+}
+$('login').onsubmit=async e=>{
+ e.preventDefault()
+ const btn=$('login').querySelector('button')
+ btn.disabled=true
+ $('gateError').textContent='확인하고 있어요.'
+ const result=api('/login',{password:$('password').value})
+ $('password').value=''
+ try{
+  const session=await result
+  if(!/^[\w-]{43}$/.test(session.token)||!Number.isFinite(session.expiresAt))throw Error('로그인 응답을 확인할 수 없어요.')
+  bearer=session.token
+  expiry=setTimeout(()=>signOut('다시 로그인해 주세요.'),Math.max(0,session.expiresAt-Date.now()))
+  $('gate').hidden=true
+  $('app').hidden=false
+  $('gateError').textContent=''
+ }catch(err){$('gateError').textContent=err.message}
+ finally{btn.disabled=false}
+}
+$('logout').onclick=async()=>{
+ const result=api('/logout',{})
+ signOut('')
+ try{await result}catch{if(!bearer)$('gateError').textContent='기기에서 로그아웃했어요. 서버 연결을 확인해 주세요.'}
+}
+async function search(){
+ const prompt=$('query').value.trim()
+ if(!prompt||!bearer)return say('원하는 모양을 입력해 주세요.')
+ const mine=++revision,start=Date.now()
+ clearBoard('실물 사진을 찾고 있어요',prompt)
+ say('사진을 확인하고 새 도안을 만들고 있어요.')
+ try{
+  const {id}=await api('/jobs',{prompt})
+  if(!/^[\w-]{43}$/.test(id))throw Error('작업 번호를 확인할 수 없어요.')
+  while(mine===revision){
+   await new Promise(resolve=>setTimeout(resolve,2000))
+   if(mine!==revision)return
+   const job=await api('/jobs/'+id)
+   if(mine!==revision)return
+   if(job.status==='error')throw Error(job.error)
+   if(job.status==='done'){
+    const {photo,grid}=job.result
+    if(!/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(photo.source)||
+       !/^https:\/\/(commons\.wikimedia\.org|creativecommons\.org)\//.test(photo.rights)||
+       !photo.data.startsWith('data:image/jpeg;base64,')||!Array.isArray(grid)||!grid.length||grid.length>15||
+       grid.some(line=>line.length!==grid[0].length||!/^[.derpoygbvtkw]{1,15}$/.test(line)))throw Error('도안 정보를 확인하지 못했어요.')
+    choose(job.result)
+    return
+   }
+   const seconds=Math.round((Date.now()-start)/1000)
+   if(seconds>720)throw Error('시간이 오래 걸려요. 잠시 후 다시 시도해 주세요.')
+   $('stage').textContent=`Astra가 만들고 있어요 · ${seconds}초`
+  }
+ }catch(err){if(mine===revision){say(err.message);clearBoard('도안을 만들지 못했어요',err.message)}}
 }
 let speech
 function stopSpeech(){
@@ -357,6 +488,8 @@ $('file').onchange=async()=>{
  }finally{URL.revokeObjectURL(url)}
 }
 function interrupt(){
+ revision++
+ if(!current)clearBoard()
  stopSpeech();say('');photoVersion++
  if($('photoInfo').textContent==='사진을 읽고 있어요.')$('photoInfo').textContent='사진 선택을 취소했어요.'
 }
@@ -471,8 +604,8 @@ window.addEventListener('resize',viewportChanged)
 window.visualViewport?.addEventListener('resize',viewportChanged)
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSpeech();viewportChanged()}})
 // The preview follows the viewport, not the height its own cells give the paper.
-window.addEventListener('resize',()=>sizeGrid($('pattern'),current.grid,fit()))
-render()
+window.addEventListener('resize',()=>{if(current)sizeGrid($('pattern'),current.grid,fit())})
+clearBoard()
 </script>
 </body>
 </html>
